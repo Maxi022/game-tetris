@@ -132,6 +132,85 @@ body {
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
 }
 
+/* ---- Skins ---- */
+/* por encima de los overlays para poder cambiar de skin en pausa o game over */
+.theme-toggle-row {
+  position: relative;
+  z-index: 1;
+}
+
+#skin-select {
+  background: var(--switch-bg);
+  color: var(--text);
+  border: 1px solid var(--switch-border);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#skin-select option {
+  background: var(--board-bg);
+}
+
+.theme-switch input:disabled + .theme-slider {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Neon: siempre negro, sin variante clara */
+body.skin-neon {
+  --bg: #000000;
+  --title-color: #00f6ff;
+  --title-shadow: rgba(0, 246, 255, 0.8);
+  --board-bg: #000000;
+  --board-border: #00f6ff;
+  --grid-color: #101826;
+  --label-color: #6c7a99;
+  --value-color: #00f6ff;
+  --switch-border: #00f6ff;
+}
+
+body.skin-pastel {
+  --bg: #2b2735;
+  --title-color: #cdb4e8;
+  --title-shadow: rgba(205, 180, 232, 0.45);
+  --board-bg: #343041;
+  --board-border: #4b4560;
+  --grid-color: #3f3a4e;
+  --label-color: #9d94b5;
+  --value-color: #f5b3d1;
+}
+
+body.skin-pastel.light-theme {
+  --bg: #fdf6f9;
+  --title-color: #8a68b8;
+  --title-shadow: rgba(138, 104, 184, 0.3);
+  --board-bg: #fffbfd;
+  --board-border: #ecd9e6;
+  --grid-color: #f3e8f0;
+  --label-color: #8d7a99;
+  --value-color: #b8527f;
+}
+
+body.skin-pastel #board,
+body.skin-pastel #next-canvas {
+  border-radius: 12px;
+}
+
+body.skin-pixel .game-title,
+body.skin-pixel .label {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+body.skin-pixel #board,
+body.skin-pixel #next-canvas {
+  border-width: 3px;
+  border-radius: 0;
+  image-rendering: pixelated;
+}
+
 /* ---- Panel lateral ---- */
 .panel {
   width: 160px;
