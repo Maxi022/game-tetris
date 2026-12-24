@@ -13,6 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#1976d2', // J - navy blue
   '#ffb74d', // L - orange
+  '#f06292', // + (pentominó cruz) - magenta
+  '#26a69a', // U (pentominó) - teal
+  '#cddc39', // Y (pentominó) - lima
+  '#ffc107', // single 1x1 (recompensa) - dorado
+  '#90a4ae', // 3x3 hueca (reto) - gris acero
 ];
 
 const PIECES = [
@@ -24,9 +29,18 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[0,8,0],[8,8,8],[0,8,0]],                  // + (pentominó cruz)
+  [[9,0,9],[9,9,9]],                          // U (pentominó)
+  [[0,10],[10,10],[0,10],[0,10]],             // Y (pentominó)
+  [[11]],                                     // single 1x1 (recompensa)
+  [[12,12,12],[12,0,12],[12,12,12]],          // 3x3 hueca (reto)
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+
+const RARE_TYPES = [8, 9, 10, 12]; // +, U, Y, hueca (NO el single: solo recompensa)
+const SINGLE_TYPE = 11;
+const RARE_CHANCE = 0.15;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -41,7 +55,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, rewardPending;
 let gridColor = '#22222e';
 
 function applyTheme(theme) {
@@ -59,10 +73,19 @@ function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+function makePiece(type) {
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function randomPiece() {
+  let type;
+  if (Math.random() < RARE_CHANCE) {
+    type = RARE_TYPES[Math.floor(Math.random() * RARE_TYPES.length)];
+  } else {
+    type = Math.floor(Math.random() * 7) + 1;
+  }
+  return makePiece(type);
 }
 
 function collide(shape, ox, oy) {
@@ -121,8 +144,10 @@ function clearLines() {
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    if (cleared === 4) rewardPending = true;
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -150,13 +175,19 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  const cleared = clearLines();
+  window.Records?.onLock(cleared);
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  if (rewardPending) {
+    rewardPending = false;
+    next = makePiece(SINGLE_TYPE);
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -232,11 +263,13 @@ function drawNext() {
 }
 
 function endGame() {
+  if (gameOver) return;
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  window.Records?.onGameOver();
 }
 
 function togglePause() {
@@ -266,7 +299,7 @@ function loop(ts) {
     }
   }
   draw();
-  animId = requestAnimationFrame(loop);
+  if (!gameOver) animId = requestAnimationFrame(loop);
 }
 
 function init() {
@@ -277,6 +310,8 @@ function init() {
   level = 1;
   paused = false;
   gameOver = false;
+  window.Records?.onNewGame();
+  rewardPending = false;
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();

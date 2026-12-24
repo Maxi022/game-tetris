@@ -42,6 +42,10 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Pantalla de inicio** con la tabla de records y botón **Jugar**.
+- **Tabla de records local**: top 5 con nombre del jugador, guardado en `localStorage`. Si la puntuación entra en el top, se resalta y se pide el nombre (sin nombre queda como "Anónimo").
+- **Mejor combo** (piezas consecutivas que limpian líneas) y **máximo de líneas** en una partida.
+- Botón para **borrar records** y estadísticas (con confirmación en dos clics).
 
 ---
 
