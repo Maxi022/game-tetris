@@ -13,6 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#1976d2', // J - navy blue
   '#ffb74d', // L - orange
+  '#f06292', // + (pentominó cruz) - magenta
+  '#26a69a', // U (pentominó) - teal
+  '#cddc39', // Y (pentominó) - lima
+  '#ffc107', // single 1x1 (recompensa) - dorado
+  '#90a4ae', // 3x3 hueca (reto) - gris acero
 ];
 
 const PIECES = [
@@ -24,9 +29,18 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[0,8,0],[8,8,8],[0,8,0]],                  // + (pentominó cruz)
+  [[9,0,9],[9,9,9]],                          // U (pentominó)
+  [[0,10],[10,10],[0,10],[0,10]],             // Y (pentominó)
+  [[11]],                                     // single 1x1 (recompensa)
+  [[12,12,12],[12,0,12],[12,12,12]],          // 3x3 hueca (reto)
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+
+const RARE_TYPES = [8, 9, 10, 12]; // +, U, Y, hueca (NO el single: solo recompensa)
+const SINGLE_TYPE = 11;
+const RARE_CHANCE = 0.15;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -41,7 +55,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, rewardPending;
 let gridColor = '#22222e';
 
 function applyTheme(theme) {
@@ -59,10 +73,19 @@ function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+function makePiece(type) {
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function randomPiece() {
+  let type;
+  if (Math.random() < RARE_CHANCE) {
+    type = RARE_TYPES[Math.floor(Math.random() * RARE_TYPES.length)];
+  } else {
+    type = Math.floor(Math.random() * 7) + 1;
+  }
+  return makePiece(type);
 }
 
 function collide(shape, ox, oy) {
@@ -119,8 +142,9 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
+    if (cleared === 4) rewardPending = true;
     updateHUD();
   }
 }
@@ -156,7 +180,12 @@ function lockPiece() {
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  if (rewardPending) {
+    rewardPending = false;
+    next = makePiece(SINGLE_TYPE);
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -243,13 +272,12 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
 
@@ -274,23 +302,29 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  startLevel = nextStartLevel;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  rewardPending = false;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  closePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (isKeyBlocked(e) || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
