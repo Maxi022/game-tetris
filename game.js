@@ -147,6 +147,7 @@ function clearLines() {
     if (cleared === 4) rewardPending = true;
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -174,7 +175,8 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  const cleared = clearLines();
+  window.Records?.onLock(cleared);
   spawn();
 }
 
@@ -261,11 +263,13 @@ function drawNext() {
 }
 
 function endGame() {
+  if (gameOver) return;
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  window.Records?.onGameOver();
 }
 
 function togglePause() {
@@ -295,7 +299,7 @@ function loop(ts) {
     }
   }
   draw();
-  animId = requestAnimationFrame(loop);
+  if (!gameOver) animId = requestAnimationFrame(loop);
 }
 
 function init() {
@@ -306,6 +310,7 @@ function init() {
   level = 1;
   paused = false;
   gameOver = false;
+  window.Records?.onNewGame();
   rewardPending = false;
   dropInterval = 1000;
   dropAccum = 0;
