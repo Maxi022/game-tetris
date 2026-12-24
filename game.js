@@ -59,10 +59,21 @@ let board, current, next, score, lines, level, paused, gameOver, lastTime, dropA
 let gridColor = '#22222e';
 
 function applyTheme(theme) {
-  document.body.classList.toggle('light-theme', theme === 'light');
-  themeToggle.checked = theme === 'light';
+  const { forcedTheme } = SKINS[activeSkin];
+  const light = (forcedTheme || theme) === 'light';
+  for (const id of Object.keys(SKINS))
+    document.body.classList.toggle(`skin-${id}`, id === activeSkin);
+  document.body.classList.toggle('light-theme', light);
+  themeToggle.checked = light;
+  themeToggle.disabled = Boolean(forcedTheme);
   gridColor = getComputedStyle(document.body).getPropertyValue('--grid-color').trim();
+  // se guarda la preferencia del usuario, no el tema que fuerce el skin
   localStorage.setItem('theme', theme);
+  // en pausa o game over no hay loop que repinte
+  if (current) {
+    draw();
+    drawNext();
+  }
 }
 
 themeToggle.addEventListener('change', () => {
@@ -200,14 +211,11 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const skin = SKINS[activeSkin];
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  skin.draw(context, x * size, y * size, size, skin.palette[colorIndex]);
+  context.restore();
 }
 
 function drawGrid() {

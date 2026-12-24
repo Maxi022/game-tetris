@@ -166,6 +166,23 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 
 ## Personalización
 
+### Temas visuales (skins)
+
+El selector junto al título cambia la apariencia sin recargar la página:
+
+| Skin      | Aspecto                                  |
+| --------- | ---------------------------------------- |
+| Retro     | Bloques cuadrados y colores planos       |
+| Neon      | Fondo negro y bloques con brillo         |
+| Pastel    | Colores suaves y esquinas redondeadas    |
+| Pixel art | Textura pixelada dibujada en cada bloque |
+
+Retro, Pastel y Pixel art respetan el toggle claro/oscuro. Neon usa siempre fondo negro y deshabilita el toggle, sin perder tu preferencia. La elección se guarda en `localStorage` (clave `skin`).
+
+Los skins se definen en el registro `SKINS` de `skins.js`: cada uno tiene una paleta de 12 colores (Retro usa `COLORS`) y una función de dibujo. Sus variables CSS están en `style.css` bajo la clase `skin-<id>` de `body`.
+
+### Constantes
+
 Algunos parámetros fáciles de tunear en `game.js`:
 
 | Constante      | Significado                              | Por defecto           |
