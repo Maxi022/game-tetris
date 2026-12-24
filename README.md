@@ -84,7 +84,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir / cerrar el menú de pausa |
+
+El menú de pausa permite **reanudar**, **reiniciar** la partida, **ver los controles** y elegir el **nivel inicial** (1–10) de la próxima partida. Mientras está abierto, el juego no recibe ninguna tecla.
 
 ---
 
